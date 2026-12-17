@@ -73,30 +73,22 @@ cp -f "${MODPATH}/tools/susfs" "${DEST_BIN_DIR}" || abort "[❌] Failed to copy 
 chmod +x "${MODPATH}/inotify.sh"
 chmod +x "${MODPATH}/remove_ksu_directory.sh"
 chmod +x "${MODPATH}/remove_sus_dir.sh"
-chmod +x "${MODPATH}/post-fs-data.sh" "${MODPATH}/service.sh" "${MODPATH}/boot-completed.sh" "${MODPATH}/action.sh" 2>/dev/null || true
+chmod +x "${MODPATH}/post-fs-data.sh" "${MODPATH}/service.sh" "${MODPATH}/boot-completed.sh" "${MODPATH}/post-boot.sh" "${MODPATH}/action.sh" 2>/dev/null || true
 chmod 755 "${DEST_BIN_DIR}/susfs" || abort "[❌] Failed to chmod susfs binary!"
 ln -f -s "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/sus" 2> /dev/null || true       # For development
 ln -f -s "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/ksu_susfs" 2> /dev/null || true # For compatibility
 
 susfs_ver=$(${SUSFS_BIN} show version 2>/dev/null)
-# Upstream v0.0.75: only these kernel/ABI versions are supported. 2.4.x is
-# accepted because upstream's README states "2.4.0+".
+# Upstream v0.0.75: only these kernel/ABI versions are supported. 2.4.x and
+# 2.5.x are accepted because upstream's README states "2.4.0+" / SUSFS 2.5.0.
 case "${susfs_ver}" in
-	v2.2.0|v2.3.0|v2.4.*)
+	v2.2.0|v2.3.0|v2.4.*|v2.5.*)
 		echo "[✅] Installed SuSFS version: ${susfs_ver}"
 		;;
 	*)
 		abort "[❌] Not supported SuSFS version ${susfs_ver}!"
 		;;
 esac
-
-# Reset module description
-kernel_version=$(cat /proc/version 2>/dev/null | awk '{print $3}' | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
-kernel_version=${kernel_version:-unknown}
-susfs_variant=$(${SUSFS_BIN} show variant 2>/dev/null)
-susfs_features_number=$(${SUSFS_BIN} show enabled_features 2>/dev/null | wc -l)
-susfs_total_features=10
-${KSU_BIN} module config set override.description "[Module Status: ⏱️ | Kernel: ${kernel_version} | SuSFS Patches: ⏱️ ${susfs_ver} (${susfs_variant}) | SuSFS Features: ${susfs_features_number}/${susfs_total_features}] A SuSFS/KernelSU module for SuSFS patched kernels"
 
 # Disable other SuSFS modules
 [[ -e "${KSU_MODULES_DIR}/susfs4ksu" ]] && {
@@ -268,3 +260,5 @@ else
 	echo '[⚠️] MODPATH missing, reboot to apply'
 fi
 fi
+
+update_module_description "Waiting for reboot ⏱️"

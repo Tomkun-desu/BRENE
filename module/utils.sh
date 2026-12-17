@@ -132,6 +132,30 @@ if_prop_exits_resetprop_n() {
         [[ -z "${CURRENT_VALUE}" ]] || [[ "${CURRENT_VALUE}" == "${EXPECTED_VALUE}" ]] || resetprop_n "${PROP_NAME}" "${EXPECTED_VALUE}"
 }
 
+# update_module_description <status>: refresh the module description shown by
+# the root manager. Healthy only when susfs reports a v2* version; every stage
+# calls this so the status follows the boot: Waiting for reboot -> Waiting for
+# post-boot stage -> Active.
+update_module_description() {
+	local _umd_status="${1:-}"
+	local _umd_total_features=10
+	local _umd_variant _umd_version _umd_features _umd_kernel _umd_description
+	_umd_variant=$(${SUSFS_BIN} show variant 2>/dev/null || true)
+	_umd_version=$(${SUSFS_BIN} show version 2>/dev/null || true)
+	_umd_features=$(${SUSFS_BIN} show enabled_features 2>/dev/null | wc -l)
+	_umd_kernel=$(cat /proc/version 2>/dev/null | awk '{print $3}' | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
+	_umd_kernel=${_umd_kernel:-unknown}
+	_umd_version=${_umd_version:-missing}
+	_umd_variant=${_umd_variant:-unknown}
+	_umd_description="A SuSFS/KernelSU module for SuSFS patched kernels"
+	if [[ "${_umd_version}" == "v2"* ]]; then
+		${KSU_BIN} module config set override.description "[Module Status: ${_umd_status} | Kernel: ${_umd_kernel} | SuSFS Patches: ✅ ${_umd_version} (${_umd_variant}) | SuSFS Features: ${_umd_features}/${_umd_total_features}] ${_umd_description}" 2>/dev/null || true
+	else
+		${KSU_BIN} module config set override.description "[Module Status: ❌ | Kernel: ${_umd_kernel} | SuSFS Patches: ❌ ${_umd_version} (${_umd_variant}) | SuSFS Features: ${_umd_features}/${_umd_total_features}] ${_umd_description}" 2>/dev/null || true
+	fi
+	return 0
+}
+
 # if_contains_resetprop_n() {
 # 	local PROP_NAME=$1
 #   local CONTAINS_VALUE=$2
@@ -146,7 +170,7 @@ brene_spoof_system_properties() {
 	resetprop_n "init.svc_debug_pid.adbd" ""
 	resetprop_n "persist.sys.usb.config" "mtp"
 	resetprop_n "ro.adb.secure" "1"
-	# ro.crypto.state is set in boot-completed.sh, after vold settles:
+	# ro.crypto.state is set in post-boot.sh, after vold settles:
 	# setting it this early keeps the encrypted transition from reaching
 	# vendor init triggers.
 	resetprop_n "ro.debuggable" "0"
