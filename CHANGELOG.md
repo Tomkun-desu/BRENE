@@ -1,3 +1,22 @@
+## v0.0.78-custom.1 - 2026-12-17
+
+### Synced from upstream BRENE
+- (manual rebuild, no new upstream commits)
+
+### Local customizations
+Here's a summary of the changes in simple bullet points:
+
+- The customized fork added a new configuration file parsing system that allows only specific key names and values.
+- The customized fork added a feature to strip carriage returns and trim spaces from the configuration file lines.
+- The customized fork added a feature to remove single or double quotes from the configuration file values.
+- The customized fork changed the way it loads the utils and config files, making it POSIX compatible with BusyBox ash.
+- The customized fork removed the original loading of the utils and config files.
+- The customized fork added a while loop to parse the configuration file.
+- The customized fork added a case statement to check if the key name starts with "config_".
+- The customized fork added a case statement to check if the key name contains only letters, numbers, and underscores.
+- The customized fork added a comment to disable a shellcheck warning.
+- The customized fork changed the way it sources the utils and config files, using the '.' command instead of 'source'.
+
 ## v0.0.77-custom.3 - 2026-11-24
 
 ### Synced from upstream BRENE
