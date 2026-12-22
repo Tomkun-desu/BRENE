@@ -1,8 +1,6 @@
 import { exec, toast } from './assets/kernelsu.js'
 import './assets/mwc.js'
 
-document.querySelector('div.preload-hidden').classList.remove('preload-hidden')
-
 const MODDIR = '/data/adb/modules/brene'
 const PERSISTENT_DIR = '/data/adb/brene'
 // Spoofed props live in RAM and are written at boot, so turning a spoof off cannot
@@ -59,6 +57,7 @@ const configs = [
 	{ id: 'brene_logs' },
 	{ id: 'enable_log' },
 	{ id: 'hide_addon_d' },
+	{ id: 'hide_adb_socket' },
 	{ id: 'shrink_buffer_size' },
 	{ id: 'spoof_uname' },
 	{ id: 'hide_injections' },
@@ -70,7 +69,8 @@ const configs = [
 	{ id: 'hide_framework_res_apk' },
 	{ id: 'spoof_libstagefright' },
 	{ id: 'hide_ksu_directories' },
-	{ id: 'hide_third_party_apps' },
+	// { id: 'hide_third_party_apps' },
+	{ id: 'expose_sus_paths_to_root_allowed_apps' },
 	{ id: 'hide_all_apps_with_uid_10000_and_above' },
 	{ id: 'enable_avc_log_spoofing' },
 	{ id: 'umount_suspicious_mounts' },
@@ -256,16 +256,6 @@ exec('ksud module list').then((result) => {
 	cardRows.forEach((row) => {
 		const moduleKey = row.getAttribute('data-module')
 		const statusSpan = row.querySelector('.status-text')
-
-		// Integrity Box ships under the same module id as PlayIntegrityFork,
-		// so detect it by its module name instead (upstream 3ea96a6).
-		if (moduleKey === 'integrity_box') {
-			if (result.stdout.includes('Integrity-Box')) {
-				statusSpan.innerText = 'Status: Installed'
-				statusSpan.style.color = '#ff0000be'
-			}
-			return
-		}
 
 		if (moduleIds.includes(moduleKey)) {
 			statusSpan.innerText = 'Status: Installed'
@@ -504,6 +494,23 @@ exec(`cat ${PERSISTENT_DIR}/config.sh`).then((result) => {
 
 	document.querySelectorAll('md-switch').forEach((el) => { el.disabled = false })
 }).catch(() => { document.querySelectorAll('md-switch').forEach((el) => { el.disabled = false }) })
+
+// BreZygisk Unmount
+;(async () => {
+	const toggle = document.getElementById('brezygisk_unmount')
+
+	exec(`[[ -f /data/adb/brezygisk/unmount ]]`).then((result) => {
+		result.errno === 0 ? (toggle.selected = true) : (toggle.selected = false)
+	})
+
+	toggle.addEventListener('click', () => {
+		const enabled = toggle.selected
+		exec(`mkdir -p "/data/adb/brezygisk"`)
+		exec(`${enabled ? 'rm -f' : 'touch'} "/data/adb/brezygisk/unmount"`).then((result) => {
+			toast(result.errno === 0 ? 'Success, reboot to apply' : result.stderr)
+		})
+	})
+})()
 
 // Manual Kernel Umount
 ;(async () => {
@@ -1142,14 +1149,10 @@ if (resetDialog && resetButton) {
 			const pkgs = [...new Set(content.split(/[\s,]+/).map((p) => p.trim()).filter(Boolean))]
 			const bad = pkgs.find((p) => !/^[A-Za-z0-9_.]+$/.test(p))
 			if (bad) { toast('Invalid package name: ' + String(bad).slice(0, 80)); return }
-			const joined = pkgs.join(',')
 			const stored = pkgs.join('\n')
 			exec(`printf '%s\\n' "${stored}" > ${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt`).then((result) => {
 				if (result.errno !== 0) { toast(String(result.stderr || 'write failed').replace(/[\x00-\x1F\x7F]/g, ' ').slice(0, 200)); return }
-				if (joined === '') { toast('Cleared'); return }
-				exec(`susfs set_sus_path_uid_filter "${joined}"`).then((applied) => {
-					toast(applied.errno === 0 ? 'Saved and applied' : String(applied.stderr || 'apply failed').replace(/[\x00-\x1F\x7F]/g, ' ').slice(0, 200))
-				})
+				toast(pkgs.length === 0 ? 'Cleared, reboot to apply' : 'Reboot to apply')
 			})
 			return
 		}

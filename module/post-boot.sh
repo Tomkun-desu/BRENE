@@ -55,6 +55,7 @@ if [ -e "${PERSISTENT_DIR}/config.sh" ]; then
       config_disable_child_process_restrictions) config_disable_child_process_restrictions="$v" ;;
       config_enable_avc_log_spoofing) config_enable_avc_log_spoofing="$v" ;;
       config_enable_log) config_enable_log="$v" ;;
+      config_expose_sus_paths_to_root_allowed_apps) config_expose_sus_paths_to_root_allowed_apps="$v" ;;
       config_fix_data_local_tmp_inconsistencies) config_fix_data_local_tmp_inconsistencies="$v" ;;
       config_hide_addon_d) config_hide_addon_d="$v" ;;
       config_hide_custom_recovery) config_hide_custom_recovery="$v" ;;
@@ -530,17 +531,36 @@ if [[ -e "${PERSISTENT_DIR}/custom_kernel_umount.txt" ]]; then
 fi
 
 # Load custom_sus_path_uid_filter.txt (one package name per line)
+_suflist=""
 if [[ -e "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt" ]]; then
-	_suflist=""
 	while IFS= read -r i || [[ -n "${i}" ]]; do
 		i=${i%$'\r'}
 		i=${i//[[:space:]]/}
 		[[ -z "${i}" || "${i}" == "#"* ]] && continue
 		[[ "${i}" =~ ^[A-Za-z0-9_.]+$ ]] || continue
-		_suflist="${_suflist}${_suflist:+,}${i}"
+		case ",${_suflist}," in
+			*",${i},"*) ;;
+			*) _suflist="${_suflist}${_suflist:+,}${i}" ;;
+		esac
 	done < "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt"
-	[ -n "${_suflist}" ] && ${SUSFS_BIN} set_sus_path_uid_filter "${_suflist}" || true
 fi
+# Expose sus paths to root allowed apps: also add packages KernelSU allows as root
+# (binary allowlist; strings yields the package name right before u:r:ksu:s0).
+if [[ "${config_expose_sus_paths_to_root_allowed_apps}" == "1" ]] && [[ -r /data/adb/ksu/.allowlist ]]; then
+	_prev=""
+	for _line in $(strings /data/adb/ksu/.allowlist 2>/dev/null); do
+		if [[ "${_line}" == "u:r:ksu:s0" && "${_prev}" != "u:r:ksu:s0" && "${_prev}" =~ ^[A-Za-z0-9_.]+$ ]]; then
+			case ",${_suflist}," in
+				*",${_prev},"*) ;;
+				*) _suflist="${_suflist}${_suflist:+,}${_prev}" ;;
+			esac
+		fi
+		_prev="${_line}"
+	done
+	unset _prev _line
+fi
+# One call only: each set_sus_path_uid_filter call replaces the whole list.
+[ -n "${_suflist}" ] && ${SUSFS_BIN} set_sus_path_uid_filter "${_suflist}" || true
 
 #### Hide the mmapped real file from various maps in /proc/self/, effective only for processes that are marked umounted with uid >= 10000 ####
 ## - *Please note that it is better to do it in boot-completed starge
@@ -921,7 +941,7 @@ if [[ "${config_hide_vector_injection}" == "1" ]]; then
 fi
 
 # Hide third party apps
-if [[ "${config_hide_third_party_apps}" == "1" ]]; then
+if [[ "${config_hide_third_party_apps}" == "1" || "${config_hide_all_apps_with_uid_10000_and_above}" == "1" ]]; then
 	[ -f "${MODDIR}/apply_uid_filter.sh" ] && config_brene_logs="${config_brene_logs}" config_hide_all_apps_with_uid_10000_and_above="${config_hide_all_apps_with_uid_10000_and_above}" sh "${MODDIR}/apply_uid_filter.sh"
 fi
 

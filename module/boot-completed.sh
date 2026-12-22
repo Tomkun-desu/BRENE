@@ -68,6 +68,7 @@ if [ -e "${PERSISTENT_DIR}/config.sh" ]; then
       config_enable_avc_log_spoofing) config_enable_avc_log_spoofing="$v" ;;
       config_enable_log) config_enable_log="$v" ;;
       config_fix_data_local_tmp_inconsistencies) config_fix_data_local_tmp_inconsistencies="$v" ;;
+      config_hide_adb_socket) config_hide_adb_socket="$v" ;;
       config_hide_addon_d) config_hide_addon_d="$v" ;;
       config_hide_custom_recovery) config_hide_custom_recovery="$v" ;;
       config_hide_custom_rom_paths) config_hide_custom_rom_paths="$v" ;;
@@ -155,6 +156,11 @@ fi
 # after reboot on some devices.
 if [[ "${config_shrink_buffer_size}" == "1" ]]; then
     command -v logcat >/dev/null 2>&1 && logcat -G 64K 2>/dev/null || true
+fi
+
+# Hide ADB socket
+if [[ "${config_hide_adb_socket}" == "1" ]]; then
+	brene_sus_path_loop "/dev/socket/adbd"
 fi
 
 # Run post-boot stage
