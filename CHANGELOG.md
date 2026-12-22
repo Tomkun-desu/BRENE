@@ -1,3 +1,20 @@
+## v0.0.79-custom.1 - 2026-12-22
+
+### Synced from upstream BRENE
+- (manual rebuild, no new upstream commits)
+
+### Local customizations
+Here's a summary of the changes in simple bullet points:
+
+* The script now loads a custom utils file from a specific directory.
+* The way the config file is loaded has been changed to make it safer and more POSIX-compliant.
+* The script now removes any carriage return characters from the config file key-value pairs.
+* The script now trims any spaces from around the key-value pairs in the config file.
+* The script now removes any single or double quotes from the config file values.
+* The script now checks the config file keys to ensure they match a specific format (config_ followed by letters, numbers, or underscores).
+* The script now skips any config file key-value pairs that don't match the specified format.
+* The script now assigns the config values to variables without using eval to make it safer.
+
 ## v0.0.78-custom.1 - 2026-12-17
 
 ### Synced from upstream BRENE
