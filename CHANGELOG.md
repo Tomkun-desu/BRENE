@@ -1,3 +1,16 @@
+## v0.0.79-custom.2 - 2026-12-28
+
+### Synced from upstream BRENE
+- (manual rebuild, no new upstream commits)
+
+### Local customizations
+- Added code to load the utils and config files in a POSIX shell compatible way.
+- Modified the way config file is loaded to strip newline characters, trim spaces, and remove quotes.
+- Modified the allowlist to only accept specific keys and characters.
+- Added a check to ensure the key starts with "config_" before processing its value.
+- Disabled a specific shellcheck warning.
+- Removed the loading of utils and config files using the original non-POSIX method.
+
 ## v0.0.79-custom.1 - 2026-12-22
 
 ### Synced from upstream BRENE
