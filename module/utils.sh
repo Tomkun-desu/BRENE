@@ -204,7 +204,9 @@ brene_spoof_system_properties() {
 	if_prop_exits_resetprop_n "ro.vendor.boot.warranty_bit" "0"
 	if_prop_exits_resetprop_n "ro.vendor.warranty_bit" "0"
 	if_prop_exits_resetprop_n "ro.boot.warranty_bit" "0"
-	if_prop_exits_resetprop_n "ro.oem_unlock_supported" "0"
+	if [[ "${config_hide_oem_unlocking_toggle:-1}" == "1" ]]; then
+		if_prop_exits_resetprop_n "ro.oem_unlock_supported" "0"
+	fi
 
 	# NOTE: fingerprint/utc/date are separate toggles (brene_spoof_fingerprint_props / brene_spoof_utc_props / brene_spoof_date_props).
 
@@ -313,7 +315,8 @@ brene_align_fingerprint_tail() {
 	_rest=${_fp#*:}; _rest=${_rest#*/}
 	_id=${_rest%%/*}; _rest=${_rest#*/}
 	_incr=${_rest%%:*}; _type=${_rest#*:}; _type=${_type%%/*}
-	_prod=${_fp%%:*}; _prod=${_prod##*/}
+	# fingerprint is brand/product/device:...; flavor wants the product field
+	_prod=${_fp%%:*}; _prod=${_prod#*/}; _prod=${_prod%%/*}
 	# A fingerprint with no incremental part repeats the id: then nothing to set.
 	[[ "${_id}" == "${_incr}" ]] && _incr=""
 	case "${_id}" in ""|*[!A-Za-z0-9._-]*) _id="" ;; esac
@@ -560,7 +563,7 @@ __brene_kstat_valid_val() {
 # Safe to call live from a root shell (e.g. via su -c) as well as from boot.
 # Returns 0 on add success, 1 on failure/skip (2 = empty/comment, silent).
 brene_kstat_add_line() {
-	local _raw="$1" _line _trim _n _p _had_glob=0 _oldifs
+	local _raw="$1" _line _trim _n _p _single _had_glob=0 _oldifs
 	# Strip ONE trailing CR (CRLF-edited files). NOTE: $'\r' must NOT be
 	# quoted -- "...$'\r'..." would strip the literal 4 chars $'\r' instead.
 	_line=${_raw%$'\r'}
@@ -584,20 +587,22 @@ brene_kstat_add_line() {
 				__brene_kstat_run "fullclone" add_sus_kstat "${_p}"
 				return $? ;;
 			/*)
+				_single="$1"
+				# A real path may contain spaces: prefer it before the legacy split.
+				if [[ -e "${_single}" ]]; then
+					__brene_kstat_run "normal" add_sus_kstat "${_single}"
+					return $?
+				fi
 				# Legacy fallback: space-separated static line (13 ws fields).
-				set -f; set -- $1
+				set -f; set -- ${_single}
 				if [[ "$#" -eq 13 ]]; then
 					[[ "${_had_glob}" -eq 0 ]] && set +f
 					__brene_kstat_add_static "(legacy space-separated)" "${_line}" "$@"
 					return $?
 				fi
 				[[ "${_had_glob}" -eq 0 ]] && set +f
-				if [[ ! -e "$1" ]]; then
-					__brene_kstat_log "[custom_sus_kstat] SKIPPED (not found): ${_line}"
-					return 1
-				fi
-				__brene_kstat_run "normal" add_sus_kstat "$1"
-				return $? ;;
+				__brene_kstat_log "[custom_sus_kstat] SKIPPED (not found): ${_line}"
+				return 1 ;;
 			*)
 				__brene_kstat_log "[custom_sus_kstat] SKIPPED (not absolute path): ${_line}"
 				return 1 ;;
@@ -651,7 +656,7 @@ __brene_kstat_add_static() {
 #                              after mounts are up, per susfs docs)
 # Returns 0 on update success, 1 on failure/skip (2 = empty/comment, silent).
 brene_kstat_update_line() {
-	local _raw="$1" _line _trim _n _p _had_glob=0 _oldifs
+	local _raw="$1" _line _trim _n _p _single _had_glob=0 _oldifs
 	_line=${_raw%$'\r'}
 	_trim="$(printf '%s' "${_line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
 	[[ -z "${_trim}" || "${_trim}" == "#"* ]] && return 2
@@ -669,14 +674,20 @@ brene_kstat_update_line() {
 				__brene_kstat_run "update-full-clone" update_sus_kstat_full_clone "${_p}"
 				return $? ;;
 			/*)
-				set -f; set -- $1
+				_single="$1"
+				# A real path may contain spaces: prefer it before the legacy split.
+				if [[ -e "${_single}" ]]; then
+					__brene_kstat_run "update" update_sus_kstat "${_single}"
+					return $?
+				fi
+				set -f; set -- ${_single}
 				if [[ "$#" -eq 13 ]]; then
 					[[ "${_had_glob}" -eq 0 ]] && set +f
 					__brene_kstat_run "update-static" update_sus_kstat "$1"
 					return $?
 				fi
 				[[ "${_had_glob}" -eq 0 ]] && set +f
-				__brene_kstat_run "update" update_sus_kstat "$1"
+				__brene_kstat_run "update" update_sus_kstat "${_single}"
 				return $? ;;
 			*) return 1 ;;
 		esac

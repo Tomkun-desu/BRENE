@@ -687,6 +687,26 @@ if [[ -e "${PERSISTENT_DIR}/custom_sus_kstat.txt" ]]; then
         done < "${PERSISTENT_DIR}/custom_sus_kstat.txt"
 fi
 
+# Late update for custom kstat entries: must run after the adds above.
+# Mapping (see brene_kstat_update_line in utils.sh):
+#   normal (bare path) -> update_sus_kstat
+#   full_clone (fullclone:/path) -> update_sus_kstat_full_clone
+#   static (13-field line) -> update_sus_kstat (completes the static add
+#     after mounts are up, per susfs docs; same as brene_sus_kstat_static)
+# Every outcome is logged as [custom_sus_kstat:update*]: OK / FAILED rc=N.
+# Skip the whole stage when the list has no real line (comments/blank only).
+if [[ -e "${PERSISTENT_DIR}/custom_sus_kstat.txt" ]] && grep -qEv '^[[:space:]]*(#|$)' "${PERSISTENT_DIR}/custom_sus_kstat.txt"; then
+        if [[ "${config_brene_logs}" == "1" ]]; then
+                        brene_log ""
+                        brene_log "########################"
+                        brene_log "Custom KSTAT (late update)"
+                        brene_log "########################"
+        fi
+        while IFS= read -r i || [[ -n "${i}" ]]; do
+                brene_kstat_update_line "${i}" || true
+        done < "${PERSISTENT_DIR}/custom_sus_kstat.txt"
+fi
+
 # Load custom_open_redirect.txt
 # Format per line (TAB-separated): <src><TAB><dst><TAB><uid_scheme>
 # Example: /system/etc/hosts<TAB>/data/adb/brene/fake_files/hosts<TAB>3

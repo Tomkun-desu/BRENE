@@ -378,6 +378,10 @@ if [[ "${config_spoof_system_properties}" == "1" && "${BRENE_UPTIME_SEC}" -lt 12
         MAIN_SECURITY_PATCH=$(getprop ro.build.version.security_patch)
         MAIN_TAGS=$(getprop ro.build.tags)
         MAIN_TYPE=$(getprop ro.build.type)
+        # Match brene_spoof_system_properties (user / release-keys): never copy a
+        # debug type or test keys onto other partitions, overwriting healthy values.
+        case "${MAIN_TYPE}" in userdebug|eng) MAIN_TYPE="user" ;; esac
+        case "${MAIN_TAGS}" in ""|release-keys) ;; *) MAIN_TAGS="release-keys" ;; esac
         MAIN_BRAND=$(getprop ro.product.brand)
         MAIN_DEVICE=$(getprop ro.product.device)
         MAIN_MANUFACTURER=$(getprop ro.product.manufacturer)

@@ -35,17 +35,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify susfs binary hash
-        run: |
-          # pinned known-good susfs hash
-          PINNED_SUSFS_SHA256="9ee2c20931d21fdecc656d4cc376e36333900169ed94565bb16c05892ccec945"
-          sha256sum module/tools/susfs* 2>/dev/null | tee /tmp/susfs.sha256 || exit 1
-          [ -s module/tools/susfs ] || exit 1
-          ACTUAL_SUSFS_SHA256="$(sha256sum module/tools/susfs | awk '{print $1}')"
-          if [ "${ACTUAL_SUSFS_SHA256}" != "${PINNED_SUSFS_SHA256}" ]; then
-            echo "::error::susfs hash mismatch: expected ${PINNED_SUSFS_SHA256}, got ${ACTUAL_SUSFS_SHA256}" >&2; exit 1
-          fi
-
       - name: Configure git identity
         run: |
           git config user.name "github-actions[bot]"
@@ -106,6 +95,20 @@ jobs:
               git commit --no-edit
               echo "conflict=false" >> "$GITHUB_OUTPUT"
             fi
+          fi
+
+      - name: Verify susfs binary hash (after upstream merge)
+        run: |
+          # pinned known-good susfs hash
+          PINNED_SUSFS_SHA256="9ee2c20931d21fdecc656d4cc376e36333900169ed94565bb16c05892ccec945"
+          sha256sum module/tools/susfs* 2>/dev/null | tee /tmp/susfs.sha256 || exit 1
+          [ -s module/tools/susfs ] || exit 1
+          ACTUAL_SUSFS_SHA256="$(sha256sum module/tools/susfs | awk '{print $1}')"
+          if [ "${ACTUAL_SUSFS_SHA256}" != "${PINNED_SUSFS_SHA256}" ]; then
+            echo "::error::susfs hash mismatch: expected ${PINNED_SUSFS_SHA256}, got ${ACTUAL_SUSFS_SHA256}" >&2; exit 1
+          fi
+          if ! grep -q "${PINNED_SUSFS_SHA256}" module/customize.sh; then
+            echo "::error::customize.sh pin does not match ${PINNED_SUSFS_SHA256}" >&2; exit 1
           fi
 
       - name: Open issue on conflict
@@ -249,7 +252,7 @@ jobs:
               }' | curl -sS --fail --proto '=https' --tlsv1.2 --retry 2 --max-time 60 "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/meta/llama-3.1-8b-instruct" \
                 -H "Authorization: Bearer ${CF_API_TOKEN}" \
                 -H "Content-Type: application/json" \
-                --data-binary @-)
+                --data-binary @- || true)
 
             echo "$RESPONSE" > /tmp/cf_raw_response.json
             echo "$RESPONSE" | jq -re '.result.response // empty' > /tmp/ai_summary.md || true
@@ -325,22 +328,20 @@ jobs:
           echo "build_version=${BUILD_VERSION}" >> "$GITHUB_OUTPUT"
           echo "run_num=${RUN_NUM}" >> "$GITHUB_OUTPUT"
 
-      - name: Update update.json
+      - name: Check tag absence
         if: steps.merge.outputs.conflict != 'true' && inputs.publish == true 
         run: |
-          cat > update.json << EOF
-          {
-            "version": "${{ steps.build.outputs.build_version }}",
-            "versionCode": ${{ steps.build.outputs.run_num }},
-            "zipUrl": "https://github.com/${{ github.repository }}/releases/download/${{ steps.build.outputs.build_version }}/BRENE-Custom-AI-${{ steps.build.outputs.build_version }}.zip",
-            "changelog": "https://raw.githubusercontent.com/${{ github.repository }}/main/CHANGELOG.md"
-          }
-          EOF
+          if git rev-parse -q --verify "refs/tags/${{ steps.build.outputs.build_version }}" >/dev/null 2>&1; then
+            echo "::warning::tag ${{ steps.build.outputs.build_version }} already exists"
+            exit 1
+          else
+            echo "Tag ${{ steps.build.outputs.build_version }} not present, proceeding."
+          fi
 
       - name: Commit and push
         if: steps.merge.outputs.conflict != 'true' && inputs.publish == true
         run: |
-          git add module update.json CHANGELOG.md BUILD_NUMBER LAST_UPSTREAM_VERSION
+          git add module CHANGELOG.md BUILD_NUMBER LAST_UPSTREAM_VERSION
           git commit -m "release: ${{ steps.build.outputs.build_version }}"
           git push origin HEAD
 
@@ -372,16 +373,6 @@ jobs:
           zip -T "../BRENE-Custom-AI-${{ steps.build.outputs.build_version }}.zip"
           cd ..
 
-      - name: Check tag absence
-        if: steps.merge.outputs.conflict != 'true' && inputs.publish == true 
-        run: |
-          if git rev-parse "${{ steps.build.outputs.build_version }}" >/dev/null 2>&1; then
-            echo "::warning::tag ${{ steps.build.outputs.build_version }} already exists"
-            exit 1
-          else
-            echo "Tag ${{ steps.build.outputs.build_version }} not present, proceeding."
-          fi
-
       - name: Create Release
         if: steps.merge.outputs.conflict != 'true' && inputs.publish == true 
         uses: softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda # v2.2.1
@@ -391,3 +382,18 @@ jobs:
           name: "BRENE Custom AI ${{ steps.build.outputs.build_version }}"
           body_path: /tmp/new_entry.md
           files: "BRENE-Custom-AI-${{ steps.build.outputs.build_version }}.zip"
+
+      - name: Publish update.json after release
+        if: steps.merge.outputs.conflict != 'true' && inputs.publish == true 
+        run: |
+          cat > update.json << EOF
+          {
+            "version": "${{ steps.build.outputs.build_version }}",
+            "versionCode": ${{ steps.build.outputs.run_num }},
+            "zipUrl": "https://github.com/${{ github.repository }}/releases/download/${{ steps.build.outputs.build_version }}/BRENE-Custom-AI-${{ steps.build.outputs.build_version }}.zip",
+            "changelog": "https://raw.githubusercontent.com/${{ github.repository }}/main/CHANGELOG.md"
+          }
+          EOF
+          git add update.json
+          git commit -m "release: update.json for ${{ steps.build.outputs.build_version }}"
+          git push origin HEAD

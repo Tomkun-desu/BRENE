@@ -131,6 +131,38 @@ done
 if [[ ! -f "${PERSISTENT_DIR}/config.sh" ]]; then
 	cp "${MODPATH}/config.sh" "${PERSISTENT_DIR}" && echo '[✅] Added config.sh'
 else
+	# Normalize hand edits before merging defaults: canonicalize "key = value"
+	# and guarantee a trailing newline so a missing one cannot glue the next
+	# appended key onto the last line.
+	awk '{
+		line = $0; sub(/\r$/, "", line)
+		if (line ~ /^[[:space:]]*config_[A-Za-z0-9_]+[[:space:]]*=/) {
+			eq = index(line, "=")
+			k = substr(line, 1, eq - 1); v = substr(line, eq + 1)
+			gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
+			sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v)
+			print k "=" v
+		} else {
+			print line
+		}
+	}' "${PERSISTENT_DIR}/config.sh" > "${PERSISTENT_DIR}/config.sh.tmp" && mv "${PERSISTENT_DIR}/config.sh.tmp" "${PERSISTENT_DIR}/config.sh"
+
+	# Retire legacy config_hide_third_party_apps: carry its value into the
+	# supported key when that key is absent (old=0 keeps the filter off even
+	# though the shipped default is 1), then delete the old line. Leaving old=1
+	# behind kept the filter running with no WebUI toggle able to turn it off.
+	if grep -q '^config_hide_third_party_apps=' "${PERSISTENT_DIR}/config.sh" 2>/dev/null; then
+		_brene_old_hide="$(grep '^config_hide_third_party_apps=' "${PERSISTENT_DIR}/config.sh" | tail -n 1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")"
+		sed -i '/^config_hide_third_party_apps=/d' "${PERSISTENT_DIR}/config.sh"
+		if ! grep -q '^config_hide_all_apps_with_uid_10000_and_above=' "${PERSISTENT_DIR}/config.sh"; then
+			case "${_brene_old_hide}" in
+				0) echo "config_hide_all_apps_with_uid_10000_and_above=0" >> "${PERSISTENT_DIR}/config.sh"; echo "[➕] Migrated config_hide_third_party_apps=0 -> config_hide_all_apps_with_uid_10000_and_above=0" ;;
+				*) : ;;
+			esac
+		fi
+		echo '[🧹] Removed retired config_hide_third_party_apps'
+		unset _brene_old_hide
+	fi
 	while IFS='=' read -r key value || [[ -n "${key}" ]]; do
 		key="${key%$'\r'}"; value="${value%$'\r'}"
 

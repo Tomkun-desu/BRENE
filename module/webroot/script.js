@@ -81,7 +81,7 @@ const configs = [
 		action: (enabled) => {
 			if (!enabled) { offAtReboot(enabled); return }
 			if (!confirm('Sync device properties now?')) return
-			return setFeature(`RESETPROP="";for c in /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop /data/adb/ap/bin/resetprop;do [ -x "$c" ]&&RESETPROP="$c"&&break;done;[ -z "$RESETPROP" ]&&exit 1;FPT=$(grep -E '^config_spoof_fingerprint_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");DTT=$(grep -E '^config_spoof_date_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");DUT=$(grep -E '^config_spoof_utc_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");SPT=$(grep -E '^config_spoof_os_security_patch_level_property=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");MFP=$(getprop ro.build.fingerprint);MFP="\${MFP//userdebug/user}";MFP="\${MFP//evolution/}";MFP="\${MFP//crdroid/}";MFP="\${MFP//lineage/}";MID=$(getprop ro.build.id);MREL=$(getprop ro.build.version.release);MSDK=$(getprop ro.build.version.sdk);MSDKF=$(getprop ro.build.version.sdk_full);MINC=$(getprop ro.build.version.incremental);MRC=$(getprop ro.build.version.release_or_codename);MDT=$(getprop ro.build.date);MDTU=$(getprop ro.build.date.utc);MSP=$(getprop ro.build.version.security_patch);MTG=$(getprop ro.build.tags);MTP=$(getprop ro.build.type);MBR=$(getprop ro.product.brand);MDEV=$(getprop ro.product.device);MMF=$(getprop ro.product.manufacturer);MMD=$(getprop ro.product.model);MNM=$(getprop ro.product.name);_OVF(){ _OVV=$(grep -E "^config_$1[[:space:]]*=" /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2-|tr -d '\\r'|sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");case "$_OVV" in ''|-*) _OVV="";; *[!A-Za-z0-9_.-]*) _OVV="";; esac;if [ -n "$_OVV" ];then eval "$2='\${_OVV}'";timeout 3 "$RESETPROP" "$3" "$_OVV" 2>/dev/null;fi; };SP=$(grep -E '^config_spoof_system_properties[[:space:]]*=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2-|tr -d '\\r'|sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");[ "$SP" = 1 ] && { _OVF spoof_brand MBR ro.product.brand;_OVF spoof_device MDEV ro.product.device;_OVF spoof_manufacturer MMF ro.product.manufacturer;_OVF spoof_model MMD ro.product.model;_OVF spoof_device_name MNM ro.product.name; };for part in $(getprop|grep -oE '^\\[ro\\.[a-z0-9_]+\\.build\\.fingerprint\\]'|sed -E 's/^\\[ro\\.([a-z0-9_]+)\\.build\\.fingerprint\\]$/\\1/');do [ "$part" = build ]&&continue;[ "$part" = bootimage ]&&continue;for f in fingerprint id version.release version.sdk version.incremental version.release_or_codename version.sdk_full date date.utc version.security_patch tags type;do pn="ro.\${part}.build.\${f}";cv=$(getprop "$pn");[ -z "$cv" ]&&continue;case "$f" in fingerprint)[ "$FPT" = 1 ]||continue;nv="$MFP";;id)[ "$SP" = 1 ]||continue;nv="$MID";;version.release)[ "$SP" = 1 ]||continue;nv="$MREL";;version.sdk)[ "$SP" = 1 ]||continue;nv="$MSDK";;version.incremental)[ "$SP" = 1 ]||continue;nv="$MINC";;version.release_or_codename)[ "$SP" = 1 ]||continue;nv="$MRC";;version.sdk_full)[ "$SP" = 1 ]||continue;nv="$MSDKF";;date)[ "$DTT" = 1 ]||continue;nv="$MDT";;date.utc)[ "$DUT" = 1 ]||continue;nv="$MDTU";;version.security_patch)[ "$SPT" = 1 ]&&continue;nv="$MSP";;tags)[ "$SP" = 1 ]||continue;nv="$MTG";;type)[ "$SP" = 1 ]||continue;nv="$MTP";;esac;[ "$cv" != "$nv" ]&&timeout 3 "$RESETPROP" "$pn" "$nv" 2>/dev/null;done;[ "$SP" = 1 ] && for f in brand device manufacturer model name;do pn="ro.product.\${part}.\${f}";cv=$(getprop "$pn");[ -z "$cv" ]&&continue;case "$f" in brand)nv="$MBR";;device)nv="$MDEV";;manufacturer)nv="$MMF";;model)nv="$MMD";;name)nv="$MNM";;esac;[ "$cv" != "$nv" ]&&timeout 3 "$RESETPROP" "$pn" "$nv" 2>/dev/null;done;done;echo done`)
+			return setFeature(`RESETPROP="";for c in /data/adb/ksu/bin/resetprop /data/adb/magisk/resetprop /data/adb/ap/bin/resetprop;do [ -x "$c" ]&&RESETPROP="$c"&&break;done;[ -z "$RESETPROP" ]&&exit 1;FPT=$(grep -E '^config_spoof_fingerprint_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");DTT=$(grep -E '^config_spoof_date_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");DUT=$(grep -E '^config_spoof_utc_properties=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");SPT=$(grep -E '^config_spoof_os_security_patch_level_property=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2|tr -d '\\r'|sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");MFP=$(getprop ro.build.fingerprint);MFP="\${MFP//userdebug/user}";MFP="\${MFP//evolution/}";MFP="\${MFP//crdroid/}";MFP="\${MFP//lineage/}";MID=$(getprop ro.build.id);MREL=$(getprop ro.build.version.release);MSDK=$(getprop ro.build.version.sdk);MSDKF=$(getprop ro.build.version.sdk_full);MINC=$(getprop ro.build.version.incremental);MRC=$(getprop ro.build.version.release_or_codename);MDT=$(getprop ro.build.date);MDTU=$(getprop ro.build.date.utc);MSP=$(getprop ro.build.version.security_patch);MTG=$(getprop ro.build.tags);MTP=$(getprop ro.build.type);case "$MTP" in userdebug|eng) MTP=user;; esac;case "$MTG" in ""|release-keys) ;; *) MTG=release-keys;; esac;MBR=$(getprop ro.product.brand);MDEV=$(getprop ro.product.device);MMF=$(getprop ro.product.manufacturer);MMD=$(getprop ro.product.model);MNM=$(getprop ro.product.name);_OVF(){ _OVV=$(grep -E "^config_$1[[:space:]]*=" /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2-|tr -d '\\r'|sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");case "$_OVV" in ''|-*) _OVV="";; *[!A-Za-z0-9_.-]*) _OVV="";; esac;if [ -n "$_OVV" ];then eval "$2='\${_OVV}'";timeout 3 "$RESETPROP" "$3" "$_OVV" 2>/dev/null;fi; };SP=$(grep -E '^config_spoof_system_properties[[:space:]]*=' /data/adb/brene/config.sh 2>/dev/null|tail -n1|cut -d= -f2-|tr -d '\\r'|sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//");[ "$SP" = 1 ] && { _OVF spoof_brand MBR ro.product.brand;_OVF spoof_device MDEV ro.product.device;_OVF spoof_manufacturer MMF ro.product.manufacturer;_OVF spoof_model MMD ro.product.model;_OVF spoof_device_name MNM ro.product.name; };for part in $(getprop|grep -oE '^\\[ro\\.[a-z0-9_]+\\.build\\.fingerprint\\]'|sed -E 's/^\\[ro\\.([a-z0-9_]+)\\.build\\.fingerprint\\]$/\\1/');do [ "$part" = build ]&&continue;[ "$part" = bootimage ]&&continue;for f in fingerprint id version.release version.sdk version.incremental version.release_or_codename version.sdk_full date date.utc version.security_patch tags type;do pn="ro.\${part}.build.\${f}";cv=$(getprop "$pn");[ -z "$cv" ]&&continue;case "$f" in fingerprint)[ "$FPT" = 1 ]||continue;nv="$MFP";;id)[ "$SP" = 1 ]||continue;nv="$MID";;version.release)[ "$SP" = 1 ]||continue;nv="$MREL";;version.sdk)[ "$SP" = 1 ]||continue;nv="$MSDK";;version.incremental)[ "$SP" = 1 ]||continue;nv="$MINC";;version.release_or_codename)[ "$SP" = 1 ]||continue;nv="$MRC";;version.sdk_full)[ "$SP" = 1 ]||continue;nv="$MSDKF";;date)[ "$DTT" = 1 ]||continue;nv="$MDT";;date.utc)[ "$DUT" = 1 ]||continue;nv="$MDTU";;version.security_patch)[ "$SPT" = 1 ]&&continue;nv="$MSP";;tags)[ "$SP" = 1 ]||continue;nv="$MTG";;type)[ "$SP" = 1 ]||continue;nv="$MTP";;esac;[ -n "$nv" ]&&[ "$cv" != "$nv" ]&&timeout 3 "$RESETPROP" "$pn" "$nv" 2>/dev/null;done;[ "$SP" = 1 ] && for f in brand device manufacturer model name;do pn="ro.product.\${part}.\${f}";cv=$(getprop "$pn");[ -z "$cv" ]&&continue;case "$f" in brand)nv="$MBR";;device)nv="$MDEV";;manufacturer)nv="$MMF";;model)nv="$MMD";;name)nv="$MNM";;esac;[ -n "$nv" ]&&[ "$cv" != "$nv" ]&&timeout 3 "$RESETPROP" "$pn" "$nv" 2>/dev/null;done;done;echo done`)
 		},
 	},
 	{ id: 'spoof_fingerprint_properties', action: offAtReboot },
@@ -603,11 +603,14 @@ const resetButton = document.getElementById('reset_settings')
 
 if (resetDialog && resetButton) {
         resetButton.addEventListener('click', () => {
+                resetDialog.returnValue = ''
                 resetDialog.show()
         })
 
         resetDialog.addEventListener('close', () => {
-                if (resetDialog.returnValue !== 'confirm') return
+                const resetResult = resetDialog.returnValue
+                resetDialog.returnValue = ''
+                if (resetResult !== 'confirm') return
 
                 exec(`cp -f ${MODDIR}/config.sh ${PERSISTENT_DIR}`).then((result) => {
                         if (result.errno !== 0) {
@@ -871,6 +874,7 @@ if (resetDialog && resetButton) {
 		kstatContainer.appendChild(entry)
 	}
 
+	let preservedKstatLines = []
 	// normal: bare path, fullclone: fullclone:/path, static: 13-field TAB.
 	function serializeKstatEntries() {
 		const entries = kstatContainer.querySelectorAll('.kstat-entry')
@@ -896,21 +900,24 @@ if (resetDialog && resetButton) {
 			})
 			outLines.push(values.join('\t'))
 		})
-		return outLines.join('\n')
+		return outLines.concat(preservedKstatLines).join('\n')
 	}
 
 	function loadKstatEntries(text) {
 		kstatContainer.innerHTML = ''
-		const rawLines = (text || '').split('\n').map((l) => l.replace(/\r$/, '').trim()).filter((l) => l && !l.startsWith('#'))
+		preservedKstatLines = []
 		let skipped = 0
-		rawLines.forEach((line) => {
+		;(text || '').split('\n').forEach((raw) => {
+			const line = raw.replace(/\r$/, '').trim()
+			if (!line) return
+			if (line.startsWith('#')) { preservedKstatLines.push(line); return }
 			// fullclone:/path = fullclone (boot-time full snapshot).
 			// 1-field line (no TAB) = normal (boot-time snapshot, bare path).
 			// 13-field TAB line = static (add_sus_kstat_statically).
 			if (line.startsWith('fullclone:')) {
 				const p = line.slice('fullclone:'.length).trim()
 				if (p && p.startsWith('/')) { createKstatEntry({ path: p }, 'fullclone'); return }
-				skipped++; return
+				preservedKstatLines.push(line); skipped++; return
 			}
 			if (!line.includes('\t')) {
 				const p = line.trim()
@@ -922,12 +929,12 @@ if (resetDialog && resetButton) {
 					createKstatEntry(values, 'static'); return
 				}
 				if (p && p.startsWith('/')) { createKstatEntry({ path: p }, 'normal'); return }
-				skipped++; return
+				preservedKstatLines.push(line); skipped++; return
 			}
 			// Canonical format is TAB-separated (serializeKstatEntries + post-fs-data.sh IFS=$'\t').
 			// Whitespace split is only a fallback for legacy hand-edited lines with no spaces in path.
 			const parts = line.split('\t').map((p) => p.trim())
-			if (parts.length !== 13 || !parts[0] || !parts[0].startsWith('/')) { skipped++; return }
+			if (parts.length !== 13 || !parts[0] || !parts[0].startsWith('/')) { preservedKstatLines.push(line); skipped++; return }
 			const values = { path: parts[0] }
 			kstatFieldNames.forEach((name, i) => {
 				values[name] = parts[i + 1]
@@ -976,6 +983,7 @@ if (resetDialog && resetButton) {
 		openRedirectContainer.appendChild(entry)
 	}
 
+	let preservedOpenRedirectLines = []
 	function serializeOpenRedirectEntries() {
 		const entries = openRedirectContainer.querySelectorAll('.open-redirect-entry')
 		const outLines = []
@@ -992,16 +1000,19 @@ if (resetDialog && resetButton) {
 			if (norm(s) === norm(d)) { toast('REDIRECT: source and target must differ'); return null }
 			outLines.push(`${s}\t${d}\t${u}`)
 		}
-		return outLines.join('\n')
+		return outLines.concat(preservedOpenRedirectLines).join('\n')
 	}
 
 	function loadOpenRedirectEntries(text) {
 		openRedirectContainer.innerHTML = ''
-		const rawLines = (text || '').split('\n').map((l) => l.replace(/\r$/, '').trim()).filter((l) => l && !l.startsWith('#'))
+		preservedOpenRedirectLines = []
 		let skipped = 0
-		rawLines.forEach((line) => {
+		;(text || '').split('\n').forEach((raw) => {
+			const line = raw.replace(/\r$/, '').trim()
+			if (!line) return
+			if (line.startsWith('#')) { preservedOpenRedirectLines.push(line); return }
 			const parts = line.split('\t')
-			if (parts.length !== 3 || !parts[0] || !parts[1]) { skipped++; return }
+			if (parts.length !== 3 || !parts[0] || !parts[1]) { preservedOpenRedirectLines.push(line); skipped++; return }
 			createOpenRedirectEntry({ src: parts[0].trim(), dst: parts[1].trim(), uid: (parts[2] || '3').trim() })
 		})
 		if (openRedirectContainer.childElementCount > 2000) {
@@ -1024,19 +1035,19 @@ if (resetDialog && resetButton) {
 	// Load all contents
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_map.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.map = true; out = cutToLastFullLines(out, MAX) }
-		mapField.value = result.errno === 0 ? `${out}\n` : ''
+		mapField.value = result.errno === 0 ? out : ''
 	}).finally(markSusLoaded)
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_mount.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.mount = true; out = cutToLastFullLines(out, MAX) }
-		mountField.value = result.errno === 0 ? `${out}\n` : ''
+		mountField.value = result.errno === 0 ? out : ''
 	}).finally(markSusLoaded)
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_path.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.path = true; out = cutToLastFullLines(out, MAX) }
-		pathField.value = result.errno === 0 ? `${out}\n` : ''
+		pathField.value = result.errno === 0 ? out : ''
 	}).finally(markSusLoaded)
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_path_loop.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.loop = true; out = cutToLastFullLines(out, MAX) }
-		loopField.value = result.errno === 0 ? `${out}\n` : ''
+		loopField.value = result.errno === 0 ? out : ''
 	}).finally(markSusLoaded)
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_kstat.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.kstat = true; out = cutToLastFullLines(out, MAX) }
@@ -1053,7 +1064,7 @@ if (resetDialog && resetButton) {
 	}).finally(markSusLoaded)
 	exec(`cat ${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt`).then((result) => {
 		const MAX = 65536; let out = result.stdout || ''; if (out.length > MAX) { truncated.uidfilter = true; out = cutToLastFullLines(out, MAX) }
-		uidFilterField.value = result.errno === 0 ? `${out}\n` : ''
+		uidFilterField.value = result.errno === 0 ? out : ''
 	}).finally(markSusLoaded)
 	exec(`grep '^\\[custom_open_redirect\\]' ${PERSISTENT_DIR}/logs.txt`).then((result) => {
 		const openRedirectLog = document.getElementById('open_redirect_log_display')
@@ -1146,11 +1157,36 @@ if (resetDialog && resetButton) {
 		}
 
 		if (index === 6) {
-			const pkgs = [...new Set(content.split(/[\s,]+/).map((p) => p.trim()).filter(Boolean))]
-			const bad = pkgs.find((p) => !/^[A-Za-z0-9_.]+$/.test(p))
-			if (bad) { toast('Invalid package name: ' + String(bad).slice(0, 80)); return }
-			const stored = pkgs.join('\n')
-			exec(`printf '%s\\n' "${stored}" > ${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt`).then((result) => {
+			const pkgs = []
+			const uidOutLines = []
+			const seenPkgs = new Set()
+			for (const rawLine of content.split(/\r?\n/)) {
+				const line = rawLine.trim()
+				if (!line) continue
+				if (line.startsWith('#')) { uidOutLines.push(line); continue }
+				for (const p of line.split(/[\s,]+/).map((tok) => tok.trim()).filter(Boolean)) {
+					if (!/^[A-Za-z0-9_.]+$/.test(p)) { toast('Invalid package name: ' + String(p).slice(0, 80)); return }
+					if (seenPkgs.has(p)) continue
+					seenPkgs.add(p)
+					pkgs.push(p)
+					uidOutLines.push(p)
+				}
+			}
+			const stored = uidOutLines.join('\n')
+			let uidWriteCmd
+			if (stored === '') {
+				uidWriteCmd = `printf '' > ${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt`
+			} else {
+				const uidEofRand = window.crypto && window.crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967295)
+				const uidEof = 'EOF_' + Date.now().toString(36) + Math.floor(uidEofRand / 1000).toString(36)
+				if (stored.split('\n').some((line) => line === uidEof)) { toast('Refusing to write: content contains delimiter'); return }
+				const uidBody = stored.endsWith('\n') ? stored : stored + '\n'
+				uidWriteCmd = `
+cat <<'${uidEof}' > ${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt
+${uidBody}${uidEof}
+                `
+			}
+			exec(uidWriteCmd).then((result) => {
 				if (result.errno !== 0) { toast(String(result.stderr || 'write failed').replace(/[\x00-\x1F\x7F]/g, ' ').slice(0, 200)); return }
 				toast(pkgs.length === 0 ? 'Cleared, reboot to apply' : 'Reboot to apply')
 			})
@@ -1168,10 +1204,10 @@ if (resetDialog && resetButton) {
 		                        toast('Refusing to write: content contains delimiter')
 		                        return
 		                }
+		                const body = content.endsWith('\n') ? content : content + '\n'
 		                exec(`
 cat <<'${eof}' > ${PERSISTENT_DIR}/${file}
-${content}
-${eof}
+${body}${eof}
                 `).then((result) => {
 		                        toast(result.errno === 0 ? 'Success' : String(result.stderr||'').replace(/[\x00-\x1F\x7F]/g,' ').slice(0,200))
 		                })

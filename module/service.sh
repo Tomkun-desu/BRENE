@@ -111,26 +111,6 @@ if [[ "${config_spoof_system_properties}" == "1" ]]; then
         brene_align_fingerprint_tail "Build Props Spoofing (late recheck)" || true
 fi
 
-# Best-effort update for custom kstat entries at a later stage.
-# Mapping (see brene_kstat_update_line in utils.sh):
-#   normal (bare path) -> update_sus_kstat
-#   full_clone (fullclone:/path) -> update_sus_kstat_full_clone
-#   static (13-field line) -> update_sus_kstat (completes the static add
-#     after mounts are up, per susfs docs; same as brene_sus_kstat_static)
-# Every outcome is logged as [custom_sus_kstat:update*]: OK / FAILED rc=N.
-# Skip the whole stage when the list has no real line (comments/blank only).
-if [[ -e "${PERSISTENT_DIR}/custom_sus_kstat.txt" ]] && grep -qEv '^[[:space:]]*(#|$)' "${PERSISTENT_DIR}/custom_sus_kstat.txt"; then
-        if [[ "${config_brene_logs}" == "1" ]]; then
-                        brene_log ""
-                        brene_log "########################"
-                        brene_log "Custom KSTAT (late update)"
-                        brene_log "########################"
-        fi
-        while IFS= read -r i || [[ -n "${i}" ]]; do
-                brene_kstat_update_line "${i}" || true
-        done < "${PERSISTENT_DIR}/custom_sus_kstat.txt"
-fi
-
 # The manager does not run boot-completed.sh on every ROM/boot, so apply the
 # getpriority uid filter here too: wait for boot to complete, then let
 # apply_uid_filter.sh build the list (PackageManager is ready by then).
