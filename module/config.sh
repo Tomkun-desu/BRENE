@@ -1,8 +1,5 @@
 # shellcheck disable=SC2034
 # shellcheck disable=SC2148
-config_paths_hiding__data_local_tmp=1
-config_paths_hiding__non_standard_sdcard=0
-config_paths_hiding__non_standard_sdcard_android=1
 config_paths_hiding__sdcard_android_data_media_obb=1
 config_paths_hiding__user_ca_certs=1
 
@@ -18,6 +15,10 @@ config_enable_avc_log_spoofing=1
 config_umount_suspicious_mounts=1
 config_hide_sus_mnts_for_non_su_procs=1
 config_spoof_cmdline_or_bootconfig=1
+config_paths_hiding__data_local_tmp=0
+config_paths_hiding__non_standard_sdcard=0
+config_fix_data_local_tmp_inconsistencies=0
+config_paths_hiding__non_standard_sdcard_android=0
 config_spoof_system_properties=1
 config_spoof_fingerprint_properties=1
 config_spoof_utc_properties=1
@@ -51,7 +52,6 @@ config_spoof_hosts=0
 config_hide_custom_recovery=1
 config_hide_ksu_directories=1
 # config_hide_third_party_apps=1 (disabled upstream 3949ff9; legacy key still honoured)
-config_fix_data_local_tmp_inconsistencies=1
 config_show_refresh_rate=0
 config_disable_child_process_restrictions=1
 config_hide_oem_unlocking_toggle=1
